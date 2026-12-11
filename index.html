@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black</title>
+<meta name="description" content="Black: sistema personal. Módulo de consulta de deudas en la Central de Deudores del BCRA por CUIT o CUIL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--soft:light-dark(#5a6470,#a3adb8);
+--line:light-dark(#e3e6ea,#2a3138);--card:light-dark(#f6f7f9,#171d23);--yel:#ffd84a;
+--ok:light-dark(#0f7a3d,#5fd08e);--okbg:light-dark(#e6f6ec,#12301f);
+--warn:light-dark(#8a5a00,#ffcf5a);--warnbg:light-dark(#fff4d6,#3a2e0c);
+--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fdeaea,#3a1614)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+header{background:#101418;color:#fff}
+.bar{max-width:900px;margin:auto;padding:14px 18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:26px;letter-spacing:.5px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{font:inherit;font-size:16px;border:0;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer;background:#2a3138;color:#cfd6dd}
+nav button[aria-current=page]{background:var(--yel);color:#101418;font-weight:700}
+main{max-width:900px;margin:auto;padding:28px 18px 60px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.08;margin:0 0 8px}
+.lead{color:var(--soft);margin:0 0 22px}
+form{display:flex;gap:12px;flex-wrap:wrap}
+input{flex:1 1 260px;font:inherit;font-size:26px;font-weight:700;letter-spacing:1px;padding:14px 18px;border:3px solid var(--ink);border-radius:14px;background:var(--bg);color:var(--ink)}
+input:focus,button:focus-visible{outline:4px solid var(--yel);outline-offset:2px}
+.go{flex:0 1 auto;font:inherit;font-size:22px;font-weight:800;padding:14px 30px;border:0;border-radius:14px;background:var(--yel);color:#101418;cursor:pointer;min-height:60px}
+.go:disabled{opacity:.6;cursor:wait}
+.hint{font-size:15px;color:var(--soft);margin:10px 0 0}
+.recent{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.recent button{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer}
+#out{margin-top:30px}
+.msg{padding:18px 20px;border-radius:14px;background:var(--card)}
+.verdict{border-radius:16px;padding:22px;margin-bottom:22px}
+.verdict h2{margin:0 0 4px;font-size:clamp(24px,5vw,32px);line-height:1.15}
+.verdict p{margin:4px 0 0}
+.v-ok{background:var(--okbg);color:var(--ok)}.v-warn{background:var(--warnbg);color:var(--warn)}.v-bad{background:var(--badbg);color:var(--bad)}
+.who{font-size:15px;color:var(--soft)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:26px}
+.fig{background:var(--card);border-radius:14px;padding:16px}
+.fig b{display:block;font-size:28px;line-height:1.1}
+.fig.key{background:var(--yel);color:#101418}
+.fig span{font-size:15px}
+h3{font-size:22px;margin:30px 0 12px}
+.ent{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+.ent-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.ent-name{font-weight:700}
+.ent-amt{font-weight:800;font-size:22px}
+.pill{display:inline-block;font-size:15px;font-weight:700;border-radius:999px;padding:3px 12px;margin-top:6px}
+.p1{background:var(--okbg);color:var(--ok)}.p2{background:var(--warnbg);color:var(--warn)}.p3{background:var(--badbg);color:var(--bad)}.p0{background:var(--card);color:var(--soft)}
+.flags{font-size:15px;color:var(--bad);margin-top:6px}
+.hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.hm{border-radius:8px;padding:6px 4px;text-align:center;font-size:13px;line-height:1.3}
+.hm b{display:block;font-size:17px}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.legend{font-size:15px;color:var(--soft)}
+.legend li{margin:4px 0}
+footer{font-size:14px;color:var(--soft);max-width:900px;margin:auto;padding:0 18px 30px}
+.spin{display:inline-block;width:22px;height:22px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-4px;margin-right:10px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.soon{background:var(--card);border-radius:14px;padding:24px}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="logo">Black</div><nav id="nav"></nav></div></header>
+<main id="view"><h1>Cargando…</h1></main>
+<footer>Los datos vienen de la Central de Deudores del Banco Central (BCRA), que los publica con uno o dos meses de demora.</footer>
+<script>
+{
+/* ====== Black: núcleo ======
+   Para sumar un módulo: agregar un objeto a MODULES con id, name y render(el). */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try { return JSON.parse(localStorage.getItem('black.'+k)) ?? d } catch { return d } },
+  set(k, v){ try { localStorage.setItem('black.'+k, JSON.stringify(v)) } catch {} }
+};
+
+/* ====== Módulo: Deudas (Central de Deudores BCRA) ====== */
+const API = 'https://api.bcra.gob.ar/CentralDeDeudores/v1.0/Deudas/';
+const SIT = {
+  0:['Sin deuda', 'p0', 'No le debe nada a esta entidad.'],
+  1:['Al día', 'p1', 'Paga normalmente (menos de 31 días de atraso).'],
+  2:['Atraso leve', 'p2', 'Atraso de 31 a 90 días o en seguimiento.'],
+  3:['Con problemas', 'p3', 'Atraso de 91 a 180 días.'],
+  4:['Riesgo alto', 'p3', 'Atraso de 181 días a un año.'],
+  5:['Irrecuperable', 'p3', 'Más de un año de atraso.'],
+  6:['Irrecuperable', 'p3', 'Irrecuperable por disposición técnica.']
+};
+const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const per = p => { const s = String(p); return MES[+s.slice(4,6)-1] + ' ' + s.slice(2,4) };
+const perLargo = p => { const s = String(p); return ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][+s.slice(4,6)-1] + ' de ' + s.slice(0,4) };
+const pesos = miles => '$ ' + Math.round(miles * 1000).toLocaleString('es-AR');
+const fecha = f => { if(!f) return ''; const [y,m,d] = String(f).slice(0,10).split('-'); return d+'/'+m+'/'+y };
+const cuitFmt = c => c.slice(0,2)+'-'+c.slice(2,10)+'-'+c.slice(10);
+function cuitOk(c){
+  if(!/^\d{11}$/.test(c)) return false;
+  const w=[5,4,3,2,7,6,5,4,3,2]; let s=0; for(let i=0;i<10;i++) s+= +c[i]*w[i];
+  let v = 11 - s%11; if(v===11) v=0; if(v===10) v=9;
+  return v === +c[10];
+}
+async function get(path){
+  const r = await fetch(API + path);
+  if(r.status === 404) return null;
+  if(!r.ok) throw new Error('El Banco Central respondió con un error ('+r.status+'). Probá de nuevo en un rato.');
+  return (await r.json()).results;
+}
+
+const deudas = {
+  id:'deudas', name:'Deudas',
+  render(el){
+    el.innerHTML = `
+      <h1>¿Cómo está con los bancos?</h1>
+      <p class="lead">Escribí el CUIT o CUIL de la persona y apretá Buscar.</p>
+      <form id="f" autocomplete="off">
+        <input id="cuit" inputmode="numeric" placeholder="20-12345678-9" aria-label="CUIT o CUIL" maxlength="13">
+        <button class="go" id="btn">Buscar</button>
+      </form>
+      <p class="hint">Son 11 números. Podés escribirlos con o sin guiones.</p>
+      <div class="recent" id="rec"></div>
+      <div id="out"></div>`;
+    const inp = el.querySelector('#cuit'), out = el.querySelector('#out'), btn = el.querySelector('#btn');
+    inp.addEventListener('input', () => {
+      const d = inp.value.replace(/\D/g,'').slice(0,11);
+      inp.value = d.length > 10 ? cuitFmt(d) : d.length > 2 ? d.slice(0,2)+'-'+d.slice(2) : d;
+    });
+    const showRecent = () => {
+      const r = store.get('recientes', []);
+      el.querySelector('#rec').innerHTML = r.length ? r.map(x => `<button data-c="${esc(x.c)}">${esc(x.n || cuitFmt(x.c))}</button>`).join('') : '';
+    };
+    el.querySelector('#rec').addEventListener('click', e => {
+      const b = e.target.closest('button'); if(!b) return;
+      inp.value = cuitFmt(b.dataset.c); buscar();
+    });
+    el.querySelector('#f').addEventListener('submit', e => { e.preventDefault(); buscar() });
+    showRecent();
+    const last = store.get('ultimo', '');
+    if(last) inp.value = cuitFmt(last);
+    inp.focus();
+
+    async function buscar(){
+      const c = inp.value.replace(/\D/g,'');
+      if(c.length !== 11){ out.innerHTML = `<div class="msg">Faltan números: el CUIT o CUIL tiene 11. Escribiste ${c.length}.</div>`; return }
+      if(!cuitOk(c)){ out.innerHTML = `<div class="msg">Ese número no parece un CUIT o CUIL válido. Revisá que esté bien copiado.</div>`; return }
+      btn.disabled = true;
+      out.innerHTML = `<div class="msg"><span class="spin"></span>Consultando al Banco Central…</div>`;
+      try{
+        const [act, his, chq] = await Promise.all([get(c), get('Historicas/'+c), get('ChequesRechazados/'+c).catch(()=>null)]);
+        store.set('ultimo', c);
+        const nombre = act?.denominacion || his?.denominacion || chq?.denominacion || '';
+        const r = store.get('recientes', []).filter(x => x.c !== c);
+        r.unshift({c, n: nombre ? nombre.split(' ').slice(0,3).join(' ') : ''});
+        store.set('recientes', r.slice(0,6)); showRecent();
+        out.innerHTML = informe(c, nombre, act, his, chq);
+      }catch(err){
+        out.innerHTML = `<div class="msg">No se pudo consultar. ${esc(err.message.startsWith('El Banco') ? err.message : 'Revisá tu conexión a internet y probá de nuevo.')}</div>`;
+      }finally{ btn.disabled = false }
+    }
+  }
+};
+
+function informe(c, nombre, act, his, chq){
+  const who = `<div class="who">${esc(nombre || 'Sin nombre informado')} · CUIT/CUIL ${esc(cuitFmt(c))}</div>`;
+  const cheques = (chq?.causales || []).flatMap(k => (k.entidades||[]).flatMap(e => (e.detalle||[]).map(d => ({...d, causal:k.causal, entidad:e.entidad}))));
+  if(!act && !cheques.length){
+    return `<div class="verdict v-ok"><h2>No tiene deudas registradas</h2><p>El Banco Central no tiene deudas informadas para este número.</p></div>${who}
+      <p class="hint">Si esperabas encontrar algo, revisá el número: puede ser de otra persona.</p>`;
+  }
+  const p = act?.periodos?.[0];
+  const ents = (p?.entidades || []).slice().sort((a,b) => b.situacion - a.situacion || b.monto - a.monto);
+  const total = ents.reduce((s,e) => s + (e.monto||0), 0);
+  const peor = ents.reduce((m,e) => Math.max(m, e.situacion||0), 0);
+  const judicial = ents.some(e => e.procesoJud || e.situacionJuridica);
+  const malas = ents.filter(e => e.situacion >= 2).length;
+  let cls = 'v-ok', titulo = 'Está al día con todos', bajada = 'Paga normalmente en todas las entidades.';
+  if(peor === 2){ cls='v-warn'; titulo='Tiene algún atraso leve'; bajada = malas+' entidad'+(malas>1?'es':'')+' informa atraso de hasta 90 días.' }
+  if(peor >= 3){ cls='v-bad'; titulo='Tiene deudas con problemas'; bajada = malas+' entidad'+(malas>1?'es':'')+' informa atraso importante o deuda impaga.' }
+  if(!p){ cls='v-warn'; titulo='Tiene cheques rechazados'; bajada='No tiene deudas informadas, pero sí cheques rechazados.' }
+  if(judicial) bajada += ' Hay deuda en proceso judicial.';
+  if(cheques.length && p) bajada += ' Además tiene cheques rechazados.';
+
+  let h = `<div class="verdict ${cls}"><h2>${esc(titulo)}</h2><p>${esc(bajada)}</p></div>${who}`;
+  if(p){
+    h += `<div class="figs" style="margin-top:16px">
+      <div class="fig key"><b>${esc(pesos(total))}</b><span>Deuda total</span></div>
+      <div class="fig"><b>${ents.filter(e=>e.monto>0).length}</b><span>Entidades a las que debe</span></div>
+      <div class="fig"><b>${esc(perLargo(p.periodo))}</b><span>Último dato del Banco Central</span></div>
+    </div>
+    <h3>Detalle por entidad</h3>` + ents.map(e => {
+      const s = SIT[e.situacion] || SIT[0];
+      const fl = [e.diasAtrasoPago > 0 && e.diasAtrasoPago+' días de atraso', e.refinanciaciones && 'Refinanció la deuda',
+        e.procesoJud && 'En juicio', e.situacionJuridica && 'Situación jurídica (concurso o quiebra)', e.recategorizacionOblig && 'Recategorizada por el banco',
+        e.irrecDisposicionTecnica && 'Irrecuperable por disposición técnica', e.enRevision && 'El dato está en revisión'].filter(Boolean);
+      return `<div class="ent"><div class="ent-top"><div class="ent-name">${esc(e.entidad)}</div><div class="ent-amt">${esc(pesos(e.monto||0))}</div></div>
+        <span class="pill ${s[1]}">${esc(s[0])}</span> <span class="legend">${esc(s[2])}</span>
+        ${fl.length ? `<div class="flags">${esc(fl.join(' · '))}</div>` : ''}</div>`;
+    }).join('');
+  }
+  if(cheques.length){
+    h += `<h3>Cheques rechazados</h3>` + cheques.map(d => `<div class="ent"><div class="ent-top"><div class="ent-name">${esc(d.entidad)}</div><div class="ent-amt">$ ${esc(Math.round(d.monto||0).toLocaleString('es-AR'))}</div></div>
+      <div class="legend">Rechazado el ${esc(fecha(d.fechaRechazo))} · ${esc(d.causal || '')}${d.fechaPago ? ' · Pagado el '+esc(fecha(d.fechaPago)) : ' · Sin pagar'}${d.estadoMulta ? ' · Multa: '+esc(d.estadoMulta) : ''}</div></div>`).join('');
+  }
+  const hp = his?.periodos || [];
+  if(hp.length){
+    const filas = hp.map(x => {
+      const es = x.entidades || []; const w = es.reduce((m,e)=>Math.max(m,e.situacion||0),0);
+      return {p:x.periodo, w, t: es.reduce((s,e)=>s+(e.monto||0),0)};
+    }).sort((a,b)=>a.p-b.p);
+    h += `<details><summary>Ver cómo pagó en los últimos 2 años</summary>
+      <p class="legend">Cada cuadrito es un mes. Verde: al día. Amarillo: atraso leve. Rojo: problemas.</p>
+      <div class="hist">${filas.map(f => { const s = SIT[f.w] || SIT[0]; return `<div class="hm ${s[1]}" title="${esc(s[0])} · ${esc(pesos(f.t))}"><b>${esc(f.w || '–')}</b>${esc(per(f.p))}</div>` }).join('')}</div>
+    </details>`;
+  }
+  h += `<details><summary>¿Qué significa cada situación?</summary><ul class="legend">${[1,2,3,4,5].map(k=>`<li><b>${k}. ${esc(SIT[k][0])}:</b> ${esc(SIT[k][2])}</li>`).join('')}</ul>
+    <p class="legend">Los montos son lo que debe en total en cada entidad (tarjetas, préstamos y otros juntos). El Banco Central no los separa.</p></details>`;
+  return h;
+}
+
+/* ====== Registro de módulos ====== */
+const MODULES = [
+  deudas,
+  // Próximos módulos van acá.
+];
+
+const nav = document.getElementById('nav'), view = document.getElementById('view');
+function go(id){
+  const m = MODULES.find(x => x.id === id) || MODULES[0];
+  nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.id === m.id ? 'page' : 'false'));
+  if(location.hash !== '#'+m.id) history.replaceState(null, '', '#'+m.id);
+  m.render(view);
+}
+nav.innerHTML = MODULES.map(m => `<button data-id="${m.id}">${esc(m.name)}</button>`).join('');
+nav.addEventListener('click', e => { const b = e.target.closest('button'); if(b) go(b.dataset.id) });
+addEventListener('hashchange', () => go(location.hash.slice(1)));
+go(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
